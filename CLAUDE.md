@@ -97,3 +97,8 @@ because it is only loaded when `NODE_ENV=development`.
 
 `project-name` and `project_name` are placeholders replaced by `./rename.sh`.
 If `rename.sh` still exists, this project has not been renamed yet.
+
+## `effect`, `glob` and `minimatch` overrides
+
+These `package.json` `overrides` are security pins for transitive dependencies.
+Drop each one once the parent package's own range includes a patched version.

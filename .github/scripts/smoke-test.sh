@@ -4,11 +4,39 @@
 #
 # usage: smoke-test.sh <image>
 #
-# Needs PostgreSQL on localhost:5432 with the database project_name_smoke, and
-# leaves a container named project_name behind for its logs.
+# Starts its own PostgreSQL, so it needs only Docker, with ports 4000 and 5432
+# free. Both containers are removed on exit, after the app's logs are printed.
 set -euo pipefail
 
 image="${1:?image to test}"
+
+cleanup() {
+  echo "--- application logs"
+  docker logs project_name 2>&1 || true
+  docker rm -fv project_name project_name_smoke_db >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+docker run -d --name project_name_smoke_db --network host \
+  -e POSTGRES_USER=project_name \
+  -e POSTGRES_PASSWORD=project_name_test_pw \
+  -e POSTGRES_DB=project_name_smoke \
+  mirror.gcr.io/library/postgres:16-alpine >/dev/null
+
+ready=
+for _ in $(seq 1 30); do
+  # -h forces TCP: the image's temporary init server listens on a socket only.
+  if docker exec project_name_smoke_db pg_isready -q -h 127.0.0.1 -U project_name -d project_name_smoke; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+if [ -z "$ready" ]; then
+  echo "::error::PostgreSQL never became ready"
+  docker logs project_name_smoke_db
+  exit 1
+fi
 
 docker run -d --name project_name --network host \
   -e NODE_ENV=production \

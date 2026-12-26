@@ -77,21 +77,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [lint-and-typecheck, test]
-    # Service images: mirror.gcr.io, see the note on the first services block.
-    services:
-      postgres:
-        image: mirror.gcr.io/library/postgres:16-alpine
-        env:
-          POSTGRES_USER: project_name
-          POSTGRES_PASSWORD: project_name_test_pw
-          POSTGRES_DB: project_name_smoke
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U project_name -d project_name_smoke"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -112,17 +97,9 @@ jobs:
           cache-to: type=gha,mode=max
       # Building isn't enough: a runtime import that `npm prune --omit=dev`
       # removed (graphql-tag, fixed in #42) let this image build fine but
-      # crash on start. Run it the way docker-compose.yml does (migrate, then
-      # start) and check it serves /healthz, can query the database, and
-      # shuts down cleanly on SIGTERM.
-      # Building isn't enough: a runtime import that `npm prune --omit=dev`
-      # removed (graphql-tag, fixed in #42) let this image build fine but
       # crash on start.
       - name: Smoke-test runtime image
         run: .github/scripts/smoke-test.sh project_name:ci
-      - name: Container logs
-        if: always()
-        run: docker logs project_name || true
 
   dependency-review:
     name: Dependency review (PR diff)

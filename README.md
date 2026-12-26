@@ -71,6 +71,15 @@ DATABASE_URL='postgresql://project_name:project_name_dev_pw@localhost:5432/proje
   npx prisma migrate deploy
 ```
 
+## Releasing
+
+After CI has passed for a commit on `main`, push a tag `vX.Y.Z` (or
+`vX.Y.Z-rc.1`) on it. `.github/workflows/release.yml` builds the runtime image,
+smoke tests it against PostgreSQL (`.github/scripts/smoke-test.sh`), publishes
+that same image to `ghcr.io/<owner>/<repository>` and creates a GitHub Release
+with the image digest, an SBOM and build provenance. An existing version is
+never overwritten.
+
 ## Optional pieces
 
 - **WebSockets / subscriptions**: delete `src/graphql/wsServer.ts`,
